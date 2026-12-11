@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /sorteos/{id} {
+      allow read: if true;
+
+      // Crear un sorteo: entre 3 y 100 participantes, sin asignaciones.
+      allow create: if request.resource.data.participantes is list
+        && request.resource.data.participantes.size() >= 3
+        && request.resource.data.participantes.size() <= 100
+        && request.resource.data.asignaciones.size() == 0
+        && request.resource.data.pins.size() == 0;
+
+      // Sortear: solo se puede AGREGAR una asignación (y su PIN) por vez.
+      // Nadie puede cambiar ni borrar una asignación ya hecha.
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['asignaciones', 'pins'])
+        && request.resource.data.asignaciones.diff(resource.data.asignaciones).addedKeys().size() == 1
+        && request.resource.data.asignaciones.diff(resource.data.asignaciones).changedKeys().size() == 0
+        && request.resource.data.asignaciones.diff(resource.data.asignaciones).removedKeys().size() == 0
+        && request.resource.data.pins.diff(resource.data.pins).changedKeys().size() == 0
+        && request.resource.data.pins.diff(resource.data.pins).removedKeys().size() == 0;
+
+      allow delete: if false;
+    }
+  }
+}
