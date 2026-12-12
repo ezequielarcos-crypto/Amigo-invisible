@@ -1,11 +1,9 @@
-// Pegá acá la configuración de tu proyecto de Firebase
-// (Consola de Firebase → Configuración del proyecto → Tus apps → Web → firebaseConfig).
-// Si lo dejás vacío, la app funciona en "modo demo": los datos quedan solo en este navegador.
+// Configuración del proyecto de Firebase (no es secreta: la seguridad la dan las reglas de firestore.rules).
 export const firebaseConfig = {
-  // apiKey: "...",
-  // authDomain: "...",
-  // projectId: "...",
-  // storageBucket: "...",
-  // messagingSenderId: "...",
-  // appId: "..."
+  apiKey: "AIzaSyA0TWIpLLwv_jnunrGvo-o_TvUgL9NXWnQ",
+  authDomain: "amigo-invisible-8cb5e.firebaseapp.com",
+  projectId: "amigo-invisible-8cb5e",
+  storageBucket: "amigo-invisible-8cb5e.firebasestorage.app",
+  messagingSenderId: "479326456738",
+  appId: "1:479326456738:web:d43a4943b9b330c77100fb"
 };
