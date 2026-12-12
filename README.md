@@ -74,6 +74,12 @@ firebase deploy               # sube la web (Hosting) y las reglas de Firestore
 
 Al terminar te da una URL del tipo `https://mi-amigo-invisible.web.app`. ¡Esa es la que compartís!
 
+### Opción sin instalar nada: GitHub Pages
+El repo incluye `.github/workflows/pages.yml`, que publica `public/` en GitHub Pages en cada push.
+1. En GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. En la consola de Firebase: **Firestore → Reglas**, pegá el contenido de `firestore.rules` y tocá **Publicar**.
+3. La app queda en `https://<usuario>.github.io/<repo>/`.
+
 ### Alternativas de hosting
 Como son archivos estáticos, la carpeta `public/` también se puede publicar en **GitHub Pages**, **Netlify** o **Vercel**. En ese caso igual tenés que subir las reglas a Firestore (`firebase deploy --only firestore:rules`, o pegarlas a mano en la consola: Firestore → Reglas).
 
