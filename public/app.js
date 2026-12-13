@@ -3,6 +3,7 @@ import { crearBackend, bolsa, hashPin } from './store.js';
 const app = document.getElementById('app');
 let backend;
 let desuscribir = null;
+let mostrarLista = false; // true: al volver del resultado, mostrar la lista de participantes
 let pantallaActiva = 0; // se incrementa al cambiar de ruta, para ignorar callbacks viejos
 
 // ---------- Utilidades de DOM ----------
@@ -23,7 +24,7 @@ function h(tag, attrs = {}, ...hijos) {
 }
 
 function montar(...nodos) {
-  app.replaceChildren(...nodos);
+  app.replaceChildren(...nodos.filter((n) => n != null && n !== false));
   window.scrollTo(0, 0);
 }
 
@@ -173,17 +174,23 @@ function vistaSorteo(id) {
     if (!s) return montar(error('Ese sorteo no existe.'));
     if (enJuego) return;
     const guardado = misSorteos.get(id);
-    if (primera && guardado && guardado.resultado != null) {
+    if (primera && !mostrarLista && guardado && guardado.resultado != null) {
       primera = false;
       enJuego = true;
-      return vistaResultado(s, guardado.yo, guardado.resultado);
+      return vistaResultado(id, s, guardado.yo, guardado.resultado);
     }
     primera = false;
+    mostrarLista = false;
+    const miResultado = guardado && guardado.resultado != null ? guardado : null;
     const asign = s.asignaciones || {};
     montar(
       h('header', { class: 'hero small' }, h('h1', {}, s.nombre || 'Amigo Invisible'),
         s.presupuesto ? h('p', {}, `Presupuesto: ${s.presupuesto}`) : null),
       bannerDemo(),
+      miResultado ? h('button', {
+        class: 'btn',
+        onclick: () => { enJuego = true; vistaResultado(id, s, miResultado.yo, miResultado.resultado); },
+      }, '🎁 Ver mi resultado') : null,
       h('div', { class: 'card' },
         h('h2', {}, '¿Quién sos?'),
         h('p', { class: 'muted' }, 'Tocá tu nombre.'),
@@ -194,7 +201,8 @@ function vistaSorteo(id) {
             class: `nombre${ya ? ' hecho' : ''}`,
             onclick: () => {
               enJuego = true;
-              if (ya) vistaVerConPin(id, s, yo, () => { enJuego = false; router(); });
+              if (ya && miResultado && miResultado.yo === yo) vistaResultado(id, s, yo, miResultado.resultado);
+              else if (ya) vistaVerConPin(id, s, yo, () => { enJuego = false; router(); });
               else vistaConfirmar(id, s, yo, () => { enJuego = false; router(); });
             },
           }, p, ya ? h('small', {}, '🔒 ya sorteó') : null);
@@ -241,7 +249,7 @@ function vistaVerConPin(id, s, yo, volver) {
         if (!ok) return (msg.textContent = 'PIN incorrecto.');
         const resultado = s.asignaciones[yo];
         misSorteos.set(id, { yo, resultado });
-        vistaResultado(s, yo, resultado);
+        vistaResultado(id, s, yo, resultado);
       },
     },
       h('h2', {}, `${nombre} ya sorteó 🔒`),
@@ -370,7 +378,7 @@ function vistaRuleta(id, s, yo, pinHash, enBolsa) {
     try {
       const resultado = await backend.sortear(id, yo, pinHash);
       misSorteos.set(id, { yo, resultado });
-      frenarEn(resultado, () => setTimeout(() => vistaResultado(s, yo, resultado, true), 600));
+      frenarEn(resultado, () => setTimeout(() => vistaResultado(id, s, yo, resultado, true), 600));
     } catch (err) {
       console.error(err);
       estado = 'listo';
@@ -389,13 +397,14 @@ function vistaRuleta(id, s, yo, pinHash, enBolsa) {
 
 // ---------- Resultado ----------
 
-function vistaResultado(s, yo, resultado, conFestejo = false) {
+function vistaResultado(id, s, yo, resultado, conFestejo = false) {
   montar(
     h('div', { class: 'card center resultado' },
       h('p', {}, `${s.participantes[yo]}, te tocó regalarle a:`),
       h('div', { class: 'ganador' }, s.participantes[resultado]),
       s.presupuesto ? h('p', {}, `Presupuesto: ${s.presupuesto}`) : null,
       h('p', { class: 'muted' }, '🤫 ¡No se lo cuentes a nadie! Si volvés a abrir el link en este celular vas a ver este resultado.'),
+      h('button', { class: 'btn', onclick: () => { mostrarLista = true; router(); } }, '← Volver al sorteo'),
       h('a', { class: 'btn ghost', href: '#/' }, 'Crear otro sorteo')));
   if (conFestejo) confeti();
 }
